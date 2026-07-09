@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bugün buluşalım mı?</title>
+<style>
+  :root{
+    --cream:#fff6ef;
+    --ink:#3a2b2b;
+    --pink:#ff6f91;
+    --pink-deep:#e8477a;
+    --peach:#ffd6c9;
+    --green:#5fb98c;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    height:100%;
+    margin:0;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: radial-gradient(circle at 20% 20%, var(--peach), var(--cream) 60%);
+    overflow:hidden;
+  }
+  body{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    height:100vh;
+    position:relative;
+    text-align:center;
+    padding:20px;
+  }
+  .hearts{
+    position:fixed;
+    top:0;left:0;right:0;bottom:0;
+    pointer-events:none;
+    overflow:hidden;
+    z-index:0;
+  }
+  .heart{
+    position:absolute;
+    bottom:-50px;
+    font-size:24px;
+    opacity:0.5;
+    animation: floatUp linear infinite;
+  }
+  @keyframes floatUp{
+    to{ transform: translateY(-110vh) rotate(20deg); opacity:0; }
+  }
+  h1{
+    font-size: clamp(1.6rem, 5vw, 2.6rem);
+    color: var(--ink);
+    margin-bottom: 8px;
+    z-index:1;
+  }
+  .kitten-img{
+    width: 120px;
+    height: 120px;
+    object-fit: cover;
+    border-radius: 50%;
+    border: 4px solid white;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.18);
+    margin-bottom: 14px;
+    z-index:1;
+  }
+  p.sub{
+    color:#7a6161;
+    margin-bottom:40px;
+    font-size:1rem;
+    z-index:1;
+  }
+  .btn-row{
+    position:relative;
+    display:flex;
+    gap:24px;
+    align-items:center;
+    justify-content:center;
+    min-height:80px;
+    z-index:1;
+    flex-wrap:wrap;
+  }
+  button{
+    border:none;
+    border-radius:50px;
+    padding:16px 36px;
+    font-size:1.1rem;
+    font-weight:600;
+    cursor:pointer;
+    transition: transform .15s ease, box-shadow .15s ease;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.12);
+  }
+  #yes{
+    background: var(--green);
+    color:white;
+  }
+  #yes:hover{
+    transform: scale(1.08);
+  }
+  #no{
+    background: var(--pink);
+    color:white;
+    position: fixed;
+    transition: left 0.45s cubic-bezier(.22,1,.36,1),
+                top 0.45s cubic-bezier(.22,1,.36,1),
+                transform 0.3s ease;
+  }
+  .msg{
+    margin-top: 28px;
+    font-size:1.05rem;
+    color: var(--pink-deep);
+    min-height: 28px;
+    z-index:1;
+    font-weight:600;
+  }
+  .yay{
+    display:none;
+    z-index:1;
+  }
+  .yay h2{
+    font-size: clamp(1.8rem, 6vw, 3rem);
+    color: var(--pink-deep);
+    margin-bottom:10px;
+  }
+  .yay p{
+    color:#7a6161;
+    font-size:1.1rem;
+  }
+  .footer-note{
+    position:absolute;
+    bottom:16px;
+    font-size:0.8rem;
+    color:#b09a9a;
+    z-index:1;
+  }
+</style>
+</head>
+<body>
+
+<div class="hearts" id="hearts"></div>
+
+<div id="question">
+  <img src="kitten.jpg" alt="Sevimli kedi" class="kitten-img">
+  <h1>Bugün buluşalım mı? 💌</h1>
+  <p class="sub">Cevabın basit... ama biraz zor olacak 😌</p>
+  <div class="btn-row">
+    <button id="yes" onclick="sayYes()">Evet 💚</button>
+    <button id="no" onclick="tryAgain()">Hayır</button>
+  </div>
+  <div class="msg" id="msg"></div>
+</div>
+
+<div class="yay" id="yay">
+  <img src="kitten-yes.jpg" alt="Mutlu kedi" class="kitten-img">
+  <h2>Yaşasın! 🎉💕</h2>
+  <p>Seni bekliyorum, güzel gün olacak!</p>
+</div>
+
+<div class="footer-note">yakalayamazsın onu 😏</div>
+
+<script>
+  const noBtn = document.getElementById('no');
+  const yesBtn = document.getElementById('yes');
+  const msg = document.getElementById('msg');
+  const btnRow = document.querySelector('.btn-row');
+  let scale = 1;
+  let clicks = 0;
+
+  const messages = [
+    "Tekrar deneyiniz 🙃",
+    "Emin misin? Bence değilsin 😏",
+    "Hop, kaçtı yine!",
+    "Yakalayamazsın onu 💨",
+    "Bu buton evet demeni istiyor sanki 😅",
+    "Hayır tuşu utanıyor, küçülüyor 🙈"
+  ];
+
+  function randomMessage(){
+    return messages[Math.floor(Math.random()*messages.length)];
+  }
+
+  function placeButtonRandomly(){
+    const margin = 60;
+    const maxX = window.innerWidth - margin*2;
+    const maxY = window.innerHeight - margin*2;
+    const x = margin + Math.random()*maxX;
+    const y = margin + Math.random()*maxY;
+    noBtn.style.left = x + 'px';
+    noBtn.style.top = y + 'px';
+  }
+
+  // İlk konumu buton satırının içine yerleştir
+  function initPosition(){
+    const rect = btnRow.getBoundingClientRect();
+    noBtn.style.left = (rect.right - 100) + 'px';
+    noBtn.style.top = (rect.top + 10) + 'px';
+  }
+  window.addEventListener('load', initPosition);
+
+  function distance(x1,y1,x2,y2){
+    return Math.sqrt((x1-x2)**2 + (y1-y2)**2);
+  }
+
+  let isMoving = false;
+
+  document.addEventListener('mousemove', (e) => {
+    if(isMoving) return;
+    const rect = noBtn.getBoundingClientRect();
+    const btnCenterX = rect.left + rect.width/2;
+    const btnCenterY = rect.top + rect.height/2;
+    const dist = distance(e.clientX, e.clientY, btnCenterX, btnCenterY);
+
+    if(dist < 120){
+      isMoving = true;
+      placeButtonRandomly();
+      setTimeout(() => { isMoving = false; }, 450);
+    }
+  });
+
+  noBtn.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    placeButtonRandomly();
+  });
+
+  function tryAgain(){
+    clicks++;
+    scale = Math.max(0.35, scale - 0.12);
+    noBtn.style.transform = `scale(${scale})`;
+    msg.textContent = randomMessage();
+    placeButtonRandomly();
+  }
+
+  function createHearts(){
+    const container = document.getElementById('hearts');
+    const emojis = ['💕','💗','💖','💘'];
+    setInterval(() => {
+      const h = document.createElement('div');
+      h.className = 'heart';
+      h.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+      h.style.left = Math.random()*100 + 'vw';
+      h.style.animationDuration = (6 + Math.random()*6) + 's';
+      h.style.fontSize = (16 + Math.random()*20) + 'px';
+      container.appendChild(h);
+      setTimeout(() => h.remove(), 13000);
+    }, 700);
+  }
+  createHearts();
+
+  function sayYes(){
+    document.getElementById('question').style.display = 'none';
+    document.getElementById('yay').style.display = 'block';
+  }
+
+  window.addEventListener('resize', () => {
+    // Ekran boyutu değişirse butonu ekran içine çek
+    const rect = noBtn.getBoundingClientRect();
+    if(rect.right > window.innerWidth || rect.bottom > window.innerHeight){
+      placeButtonRandomly();
+    }
+  });
+</script>
+
+</body>
+</html>
